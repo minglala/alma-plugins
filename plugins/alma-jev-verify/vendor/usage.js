@@ -242,6 +242,7 @@ export function createUsageModule({ inputPriceUsdPerMTok = 0.042, now = () => Da
     prune();
     const days = {};
     for (const [day, bucket] of [...daily.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
       days[day] = { ...bucket, samples: bucket.samples.slice(-MAX_SAMPLES_PER_DAY) };
     }
     const payload = JSON.stringify({ version: FILE_VERSION, updatedAt: new Date(now()).toISOString(), days });
