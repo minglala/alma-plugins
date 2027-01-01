@@ -22,6 +22,5 @@ Alma 移植版 [dsh-jev-verify](https://github.com/minglala/dsh-plugins/tree/mai
 
 也可以在插件设置里改 `provider` / `baseURL` / `model` / `apiKeyEnv`。
 
-## 没搬过来的
+dsh 专属界面里的设置卡、输入框胶囊、执行前自动拦截、自动预判没有搬。看板是 Alma 侧边栏自己的一页，账本写在插件 storage 的 `jev-usage.json`，不碰 `~/.dsh/jev-usage.json`。
 
-dsh 专属界面：设置卡、输入框胶囊、`/jev` 看板、自动预判注入 system prompt、工具执行前自动拦截。Alma 侧用工具和命令代替。用量仍写入 `~/.dsh/jev-usage.json`，和 dsh 插件共用账本。
