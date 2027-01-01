@@ -29,7 +29,7 @@ const PAGE = `
 </style>
 <main>
   <h1>Jev 看板</h1>
-  <div class="sub" id="sub">Alma 自己的账本，不读 dsh。</div>
+  <div class="sub" id="sub">本机实测用量</div>
   <div class="grid" id="stats"></div>
   <div class="k">近 14 天</div>
   <div class="bar" id="bars"></div>
@@ -239,7 +239,7 @@ export async function activate(context: PluginContext): Promise<PluginActivation
       history: Array.isArray(snap?.history) ? snap.history.slice(-14) : [],
       persistence: snap?.persistence ?? null,
       asOf: snap?.asOf ?? null,
-      providerNote: 'Alma 独立账本，不读 dsh',
+      providerNote: '本机实测用量',
     };
   }
 
