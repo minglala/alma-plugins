@@ -1,0 +1,81 @@
+{
+  "id": "alma-jev-verify",
+  "name": "Alma Jev Verify",
+  "version": "1.0.0",
+  "description": "把 dsh-jev-verify 的决策层接到 Alma：jev_decision / jev_choose / jev_batch / jev_verify / jev_usage。默认走本机 TYPESAFE_API_KEY 的 System One，也支持 OpenAI 兼容后端。",
+  "author": { "name": "minglala" },
+  "main": "main.ts",
+  "engines": { "alma": ">=0.1.0" },
+  "type": ["tool", "transform"],
+  "permissions": [
+    "tools:register",
+    "network:fetch",
+    "network:domain:api.typesafe.ai",
+    "network:domain:generativelanguage.googleapis.com",
+    "network:domain:api.openai.com",
+    "network:domain:api-inference.huggingface.co",
+    "network:localhost",
+    "notifications",
+    "settings:read",
+    "settings:write",
+    "filesystem:read",
+    "filesystem:write"
+  ],
+  "activationEvents": ["onStartup"],
+  "contributes": {
+    "tools": [
+      { "id": "jev_decision", "name": "Jev Decision", "description": "One parallel typed decision call" },
+      { "id": "jev_choose", "name": "Jev Choose", "description": "Rank 2-10 options" },
+      { "id": "jev_batch", "name": "Jev Batch", "description": "Same judgments over many texts" },
+      { "id": "jev_usage", "name": "Jev Usage", "description": "Local measured usage" },
+      { "id": "jev_providers", "name": "Jev Providers", "description": "List decision backends" },
+      { "id": "jev_verify", "name": "Jev Verify", "description": "Live labeled benchmark" },
+      { "id": "jev_guard_scan", "name": "Jev Guard Scan", "description": "Deterministic dangerous-command scan" }
+    ],
+    "commands": [
+      { "id": "alma-jev-verify.status", "title": "Jev: Status", "category": "Jev" },
+      { "id": "alma-jev-verify.probe", "title": "Jev: Probe", "category": "Jev" }
+    ],
+    "configuration": {
+      "title": "Jev",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "default": "google-decisions",
+          "enum": ["systemone", "google-decisions", "openai-chat", "openai-decisions", "huggingface"],
+          "description": "默认决策后端。与本机 dsh 一致时用 google-decisions。"
+        },
+        "baseURL": {
+          "type": "string",
+          "default": "https://generativelanguage.googleapis.com/v1beta",
+          "description": "System One / 当前后端 base URL"
+        },
+        "model": {
+          "type": "string",
+          "default": "gemini-decision-2",
+          "description": "模型 id"
+        },
+        "apiKeyEnv": {
+          "type": "string",
+          "default": "GEMINI_API_KEY",
+          "description": "未写入密钥时读取的环境变量名"
+        },
+        "timeoutMs": {
+          "type": "number",
+          "default": 20000,
+          "minimum": 1000,
+          "maximum": 120000,
+          "description": "单次请求超时"
+        },
+        "maxQuestions": {
+          "type": "number",
+          "default": 25,
+          "minimum": 1,
+          "maximum": 25,
+          "description": "jev_decision 单次问题上限"
+        }
+      }
+    }
+  },
+  "keywords": ["jev", "typesafe", "decision", "guardrail", "dsh"]
+}
