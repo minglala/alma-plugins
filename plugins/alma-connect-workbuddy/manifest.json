@@ -1,0 +1,97 @@
+{
+  "id": "alma-connect-workbuddy",
+  "name": "Alma Connect WorkBuddy",
+  "version": "1.0.0",
+  "description": "把本机 WorkBuddy（国内/国际）登录态接到 Alma：读取 dsh vault 或桌面端凭据，注册 OpenAI 兼容供应商，支持模型目录刷新与 token 自动续期。",
+  "author": {
+    "name": "Alma"
+  },
+  "main": "main.ts",
+  "engines": {
+    "alma": ">=0.1.0"
+  },
+  "type": "provider",
+  "permissions": [
+    "network:fetch",
+    "network:domain:copilot.tencent.com",
+    "network:domain:www.codebuddy.cn",
+    "network:domain:www.codebuddy.ai",
+    "network:domain:www.workbuddy.ai",
+    "network:domain:www.workbuddy.cn",
+    "network:domain:wb.tencentbuddy.com",
+    "providers:manage",
+    "notifications",
+    "filesystem:read",
+    "settings:read",
+    "settings:write"
+  ],
+  "activationEvents": ["onStartup"],
+  "contributes": {
+    "providers": [
+      {
+        "id": "workbuddy",
+        "name": "WorkBuddy (CN)",
+        "authType": "none"
+      },
+      {
+        "id": "workbuddy-global",
+        "name": "WorkBuddy (Global)",
+        "authType": "none"
+      }
+    ],
+    "commands": [
+      {
+        "id": "alma-connect-workbuddy.reload",
+        "title": "WorkBuddy: Reload Credentials",
+        "category": "WorkBuddy"
+      },
+      {
+        "id": "alma-connect-workbuddy.status",
+        "title": "WorkBuddy: Status",
+        "category": "WorkBuddy"
+      },
+      {
+        "id": "alma-connect-workbuddy.pick-cn",
+        "title": "WorkBuddy: Pick CN Account",
+        "category": "WorkBuddy"
+      },
+      {
+        "id": "alma-connect-workbuddy.pick-global",
+        "title": "WorkBuddy: Pick Global Account",
+        "category": "WorkBuddy"
+      }
+    ],
+    "configuration": {
+      "title": "WorkBuddy",
+      "properties": {
+        "vaultRoot": {
+          "type": "string",
+          "default": "",
+          "description": "凭据 vault 根目录。留空则使用 %USERPROFILE%\\.dsh\\workbuddy-vault（与 dsh-connect-workbuddy 共用）。"
+        },
+        "cnAccountId": {
+          "type": "string",
+          "default": "",
+          "description": "国内区优先账号 id（24 位 hex）。留空则用 vault 中第一个可用账号。"
+        },
+        "globalAccountId": {
+          "type": "string",
+          "default": "",
+          "description": "国际区优先账号 id。留空则用 vault 中第一个可用账号。"
+        },
+        "privateData": {
+          "type": "string",
+          "default": "on",
+          "enum": ["on", "off"],
+          "description": "X-Private-Data：on=声明私有（推荐），off=允许用于模型改进。"
+        },
+        "enableGlobal": {
+          "type": "boolean",
+          "default": false,
+          "description": "是否同时注册 WorkBuddy (Global) 国际版供应商。默认关闭，只显示国内版。"
+        }
+      }
+    }
+  },
+  "keywords": ["workbuddy", "codebuddy", "tencent", "provider", "dsh"]
+}
