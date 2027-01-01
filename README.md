@@ -7,6 +7,7 @@ minglala 的 Alma 插件仓库。
 | 插件 | 类型 | 说明 |
 | --- | --- | --- |
 | [alma-connect-workbuddy](plugins/alma-connect-workbuddy/) | provider | 把本机 WorkBuddy（国内版）登录态接入 Alma，在模型选择器里直接用 WorkBuddy 目录里的大模型 |
+| [alma-jev-verify](plugins/alma-jev-verify/) | tool | dsh-jev-verify 的 Alma 移植：类型化判定、择案、批量打标、用量与危险命令扫描 |
 
 ## 安装方式
 
