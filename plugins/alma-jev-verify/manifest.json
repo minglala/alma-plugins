@@ -1,7 +1,7 @@
 {
   "id": "alma-jev-verify",
   "name": "Alma Jev Verify",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "把 dsh-jev-verify 的决策层接到 Alma：jev_decision / jev_choose / jev_batch / jev_verify / jev_usage。默认走本机 TYPESAFE_API_KEY 的 System One，也支持 OpenAI 兼容后端。",
   "author": { "name": "minglala" },
   "main": "main.ts",
@@ -34,7 +34,9 @@
     ],
     "commands": [
       { "id": "alma-jev-verify.status", "title": "Jev: Status", "category": "Jev" },
-      { "id": "alma-jev-verify.probe", "title": "Jev: Probe", "category": "Jev" }
+      { "id": "alma-jev-verify.probe", "title": "Jev: Probe", "category": "Jev" },
+      { "id": "alma-jev-verify.board", "title": "Jev: Dashboard", "category": "Jev" },
+      { "id": "alma-jev-verify.last-triage", "title": "Jev: Last triage", "category": "Jev" }
     ],
     "configuration": {
       "title": "Jev",
@@ -73,6 +75,25 @@
           "minimum": 1,
           "maximum": 25,
           "description": "jev_decision 单次问题上限"
+        },
+        "autoTriage": {
+          "type": "boolean",
+          "default": true,
+          "description": "每条够长的用户消息先做一次小规模预判，需要时把建议附在这条消息末尾"
+        },
+        "autoTriageMinChars": {
+          "type": "number",
+          "default": 12,
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "短于这个字数不预判"
+        },
+        "autoTriageTimeoutMs": {
+          "type": "number",
+          "default": 4000,
+          "minimum": 200,
+          "maximum": 20000,
+          "description": "预判超时后直接放行，不挡住对话"
         }
       }
     }

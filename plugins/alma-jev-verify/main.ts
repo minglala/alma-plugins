@@ -9,6 +9,93 @@ import { createEngine } from './vendor/engine.mjs';
 
 const SECRET_KEY = 'apiKey';
 const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 15v-3M12 15V8M17 15v-5"/></svg>';
+const TRIAGE_MARKER = '[Jev 自动预判';
+const TRIAGE_GUIDANCE = '\n\n[Jev] 若用户消息末尾有「[Jev 自动预判」建议，先按其中的工具取得判定再作答；没有这段就不要为了预判去调用 Jev。';
+const TRIAGE_QUESTIONS = [
+  {
+    name: 'intent',
+    type: 'choice',
+    instructions: 'The primary intent of this user request',
+    criteria: {
+      implement: 'Write or modify code, config or files',
+      debug: 'Diagnose and fix a failure or unexpected behavior',
+      research: 'Search, retrieve or compare external information',
+      explain: 'Explain how something works or what something means',
+      author: 'Produce prose, copy or a document',
+      operate: 'Run commands, deploy, or handle data/ops',
+      chat: 'Small talk, acknowledgement or a bare instruction like continue',
+    },
+  },
+  {
+    name: 'needs_judgment',
+    type: 'noul',
+    instructions: 'This request contains at least one atomic judgment (classification, routing, priority/severity/satisfaction scoring, truth or compliance verification, or structured extraction from text) that a dedicated decision model would settle faster or more consistently than free-form reasoning',
+  },
+  {
+    name: 'judgment_kind',
+    type: 'choice',
+    instructions: 'The kind of atomic judgment this request needs most; pick none when there is no judgment to make',
+    criteria: {
+      classify: 'Classify, label, tag or route content',
+      rank: 'Score or order by priority, severity, satisfaction or urgency',
+      verify: 'Check truthfulness, compliance or risk',
+      extract: 'Extract structured tags or fields from free text',
+      choose: 'Pick the best of several viable options or implementation routes',
+      none: 'No atomic judgment is involved (pure generation, chat or a single fact lookup)',
+    },
+  },
+  {
+    name: 'recommended_tool',
+    type: 'choice',
+    instructions: 'The single Jev tool this request should call first, or none when no Jev tool is warranted',
+    criteria: {
+      jev_decision: 'One parallel batch of atomic judgments (classification, scoring, truth check, extraction)',
+      jev_choose: 'Score and rank 2-10 candidate options before deciding',
+      jev_batch: 'Apply the same judgments to many separate texts',
+      jev_usage: 'Report this machine measured usage, cost or the locally configured budget',
+      none: 'No Jev tool is needed for this request',
+    },
+  },
+];
+const TOOL_LABELS: Record<string, string> = {
+  jev_decision: 'jev_decision（一次并行原子判定）',
+  jev_choose: 'jev_choose（多方案打分择优）',
+  jev_batch: 'jev_batch（多段文本同一判定）',
+  jev_usage: 'jev_usage（本机用量）',
+};
+
+function userTextForTriage(raw: string): string {
+  return raw.replace(/<system-notice>[\s\S]*?<\/system-notice>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function compressState(text: string, maxChars = 1400): string {
+  if (text.length <= maxChars) return text;
+  return text.slice(0, 600) + '\n...[中间省略]...\n' + text.slice(-(maxChars - 630));
+}
+
+function triageAdvice(answers: any, latencyMs: number | null): { text: string; inject: boolean; tool: string } {
+  const intent = answers?.intent?.choice ?? '?';
+  const kind = answers?.judgment_kind?.choice ?? '?';
+  const tool = answers?.recommended_tool?.choice ?? 'none';
+  const noul = typeof answers?.needs_judgment?.noul === 'number' ? answers.needs_judgment.noul : null;
+  const label = TOOL_LABELS[tool] ?? '不需要';
+  const parts = [
+    `${TRIAGE_MARKER} · 插件建议] 本轮意图=${intent}；判定需求=${noul == null ? '?' : Math.round(noul * 100) + '%'}；判定类型=${kind}；建议工具=${label}。`,
+  ];
+  if (tool === 'jev_decision' || tool === 'jev_choose' || tool === 'jev_batch') {
+    parts.push(`建议：先调用 ${tool} 取得量化判定，再基于它的答案组织回复；不要只用直觉下结论。`);
+  } else if (tool === 'jev_usage') {
+    parts.push('建议：按需调用 jev_usage，不要凭记忆估算用量。');
+  } else {
+    parts.push('本轮没有必须由 Jev 完成的原子判定，可直接作答。');
+  }
+  parts.push(`（本次预判是一次真实 Jev 调用，已计入本机用量${Number.isFinite(latencyMs) ? '，' + Math.round(latencyMs as number) + ' ms' : ''}；仅为建议，明显不适用可忽略。）`);
+  return {
+    text: parts.join(' '),
+    inject: tool !== 'none' && (noul == null || noul >= 0.35),
+    tool,
+  };
+}
 
 const PAGE = `
 <style>
@@ -66,7 +153,7 @@ const PAGE = `
 </script>`;
 
 export async function activate(context: PluginContext): Promise<PluginActivation> {
-  const { logger, tools, commands, ui, settings, storage } = context;
+  const { logger, tools, commands, ui, settings, storage, events } = context;
   logger.info('alma-jev-verify activating…');
 
   mkdirSync(context.storagePath, { recursive: true });
@@ -262,6 +349,71 @@ export async function activate(context: PluginContext): Promise<PluginActivation
       panel.postMessage(boardPayload());
       return boardPayload();
     },
+  }));
+  const seenTriage = new Map<string, number>();
+  let triageCalls = 0;
+  let lastTriage: Record<string, unknown> | null = null;
+
+  function triageEnabled() {
+    return settings.get('autoTriage', true) !== false;
+  }
+
+  async function runTriage(text: string) {
+    const controller = new AbortController();
+    const timeoutMs = Number(settings.get('autoTriageTimeoutMs', 4000)) || 4000;
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await engine.judge(await config(), {
+        state: compressState(text),
+        questions: TRIAGE_QUESTIONS,
+        kind: 'triage',
+        tool: 'auto-triage',
+      }, controller.signal);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  disposables.push(events.on('chat.system.transform', async (input: any, output: any) => {
+    const base = String(output?.systemPrompt ?? input?.systemPrompt ?? '');
+    if (!base.includes('[Jev] 若用户消息末尾')) output.systemPrompt = base + TRIAGE_GUIDANCE;
+  }));
+
+  disposables.push(events.on('chat.message.willSend', async (input: any, output: any) => {
+    try {
+      if (!triageEnabled()) return;
+      const text = userTextForTriage(String(input?.content ?? ''));
+      const minChars = Number(settings.get('autoTriageMinChars', 12));
+      if (text.length < (Number.isFinite(minChars) ? minChars : 12)) return;
+      if (text.includes(TRIAGE_MARKER)) return;
+      if (triageCalls >= 200) return;
+      const key = `${input?.threadId ?? ''}\n${text.slice(0, 500)}`;
+      if (seenTriage.has(key)) return;
+      seenTriage.set(key, Date.now());
+      if (seenTriage.size > 200) seenTriage.delete(seenTriage.keys().next().value as string);
+      const result = await runTriage(text);
+      triageCalls += 1;
+      const advice = triageAdvice(result?.answers, result?.latencyMs ?? null);
+      lastTriage = {
+        at: new Date().toISOString(),
+        threadId: input?.threadId ?? null,
+        tool: advice.tool,
+        inject: advice.inject,
+        latencyMs: result?.latencyMs ?? null,
+        head: text.slice(0, 80),
+      };
+      if (!advice.inject) return;
+      const parts = Array.isArray(input?.parts) ? input.parts.slice() : [{ type: 'text', text }];
+      parts.push({ type: 'text', text: advice.text });
+      output.parts = parts;
+    } catch (error) {
+      logger.warn('auto-triage fail-open: ' + (error instanceof Error ? error.message : String(error)));
+    }
+  }));
+
+  disposables.push(commands.register('last-triage', {
+    title: 'Jev: Last triage',
+    handler: async () => lastTriage ?? { none: true },
   }));
 
   logger.info('alma-jev-verify activated, ledger ' + usageFile);

@@ -118,6 +118,21 @@ export function createEngine({ timeoutMs = 20000, usageFile } = {}) {
     };
   }
 
+  async function judge(config, args, signal) {
+    const state = typeof args?.state === 'string' ? args.state.trim() : '';
+    if (!state) throw new Error('jev judge: state must be a non-empty string');
+    const questions = validateQuestions(args.questions, config.maxQuestions ?? 25);
+    const opts = optionsFrom(config, { model: args.model, provider: args.provider });
+    const outcome = await requestSystemOne(opts, { state, model: opts.model, questions }, signal);
+    meter(args.kind || 'decision', args.tool || 'jev_decision', outcome);
+    return {
+      provider: outcome.provider,
+      model: outcome.body?.model ?? opts.model,
+      latencyMs: outcome.latencyMs,
+      answers: outcome.body?.answers ?? {},
+    };
+  }
+
   async function choose(config, args, signal) {
     const opts = optionsFrom(config, { model: args.model, provider: args.provider });
     const value = await counsel.rankOptions(args, { ...opts, signal });
@@ -229,6 +244,7 @@ export function createEngine({ timeoutMs = 20000, usageFile } = {}) {
 
   return {
     decision,
+    judge,
     choose,
     runBatch,
     usageSnapshot,
