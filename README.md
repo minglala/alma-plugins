@@ -8,6 +8,7 @@ minglala 的 Alma 插件仓库。
 | --- | --- | --- |
 | [alma-connect-workbuddy](plugins/alma-connect-workbuddy/) | provider | 把本机 WorkBuddy（国内版）登录态接入 Alma，在模型选择器里直接用 WorkBuddy 目录里的大模型 |
 | [alma-jev-verify](plugins/alma-jev-verify/) | tool | dsh-jev-verify 的 Alma 移植：类型化判定、择案、批量打标、用量与危险命令扫描 |
+| [xai-grok-auth](plugins/xai-grok-auth/) | provider | SuperGrok 登录。配额读官方账单，设置里显示的是本周剩余，不是接口限速 |
 
 ## 安装方式
 
