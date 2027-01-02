@@ -1,7 +1,7 @@
 {
   "id": "alma-jev-verify",
   "name": "Alma Jev Verify",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "把 dsh-jev-verify 的决策层接到 Alma：jev_decision / jev_choose / jev_batch / jev_verify / jev_usage。默认走本机 TYPESAFE_API_KEY 的 System One，也支持 OpenAI 兼容后端。",
   "author": { "name": "minglala" },
   "main": "main.ts",
@@ -94,6 +94,11 @@
           "minimum": 200,
           "maximum": 20000,
           "description": "预判超时后直接放行，不挡住对话"
+        },
+        "boardEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "在输入框工具栏显示 Jev 看板按钮。默认关闭；命令「Jev: Dashboard」仍可临时打开"
         }
       }
     }

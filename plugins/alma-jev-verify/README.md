@@ -22,5 +22,5 @@ Alma 移植版 [dsh-jev-verify](https://github.com/minglala/dsh-plugins/tree/mai
 
 也可以在插件设置里改 `provider` / `baseURL` / `model` / `apiKeyEnv`。
 
-dsh 的设置卡、输入框胶囊、执行前自动拦截没有搬。自动预判挂在 `chat.message.willSend`：每条够长的用户消息先打一次小规模 Jev（最多 4 秒），需要判定时把建议附在这条消息末尾，模型开工前就能看见。闲聊或超时则直接放行。账本写在插件自己的 `jev-usage.json`。
+dsh 的设置卡、输入框胶囊、执行前自动拦截没有搬。自动预判挂在 `chat.message.willSend`。看板默认不挂工具栏，设置 `boardEnabled` 为 true 并刷新插件后才显示；也可用命令 `Jev: Dashboard` 临时打开。账本写在插件自己的 `jev-usage.json`。
 

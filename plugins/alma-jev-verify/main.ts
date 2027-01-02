@@ -330,23 +330,36 @@ export async function activate(context: PluginContext): Promise<PluginActivation
     };
   }
 
-  const panel = ui.createPanel({ id: 'board', title: 'Jev', icon: ICON, html: PAGE });
-  const panelSub = panel.onMessage(() => {
-    panel.postMessage(boardPayload());
-  });
-  const boardButton = ui.createToolbarButton({
-    id: 'jev-board',
-    icon: ICON,
-    tooltip: 'Jev 看板',
-    onClick: () => panel.toggle(),
-  });
-  disposables.push(panelSub, boardButton, panel);
+  let panel: ReturnType<typeof ui.createPanel> | null = null;
+  function ensureBoard() {
+    if (panel) return panel;
+    panel = ui.createPanel({ id: 'board', title: 'Jev', icon: ICON, html: PAGE });
+    const panelSub = panel.onMessage(() => {
+      panel!.postMessage(boardPayload());
+    });
+    disposables.push(panelSub, panel);
+    return panel;
+  }
+
+  // 默认不挂工具栏。设置 boardEnabled=true 后刷新插件才出现按钮。
+  if (settings.get('boardEnabled', false) === true) {
+    const board = ensureBoard();
+    disposables.push(
+      ui.createToolbarButton({
+        id: 'jev-board',
+        icon: ICON,
+        tooltip: 'Jev 看板',
+        onClick: () => board.toggle(),
+      }),
+    );
+  }
 
   disposables.push(commands.register('board', {
     title: 'Jev: Dashboard',
     handler: async () => {
-      panel.show();
-      panel.postMessage(boardPayload());
+      const board = ensureBoard();
+      board.show();
+      board.postMessage(boardPayload());
       return boardPayload();
     },
   }));
